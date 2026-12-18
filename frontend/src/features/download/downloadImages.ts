@@ -1,60 +1,44 @@
-import { Queue } from "async-await-queue";
-import { saveAs } from "file-saver";
-import { createContext, useContext } from "react";
+import { getWorkerImageURL } from "@/common/image";
+import { CardDocument } from "@/common/types";
+import { useClientSearchContext } from "@/features/clientSearch/clientSearchContext";
+import { downloadFile, useDoFileDownload } from "@/features/download/download";
 
-import { api } from "@/app/api";
-import { base64StringToBlob } from "@/common/processing";
-import { CardDocument, useAppDispatch } from "@/common/types";
-import { setNotification } from "@/features/toasts/toastsSlice";
-
-export type DownloadContext = Queue;
-
-const downloadContext = createContext<DownloadContext | undefined>(undefined);
-export const DownloadContextProvider = downloadContext.Provider;
-
-export function useDownloadContext(): DownloadContext {
-  const context = useContext(downloadContext);
-  if (!context) {
-    throw new Error("Attempted to use downloadContext outside of provider");
-  }
-  return context;
-}
-
-export function useQueueImageDownload(): (
+export function useDoImageDownload(): (
   cardDocument: CardDocument
 ) => Promise<void> {
-  const dispatch = useAppDispatch();
-  // TODO: this function will need to be updated when we update the frontend to support multiple image repo backends
-  const [triggerFn, getGoogleDriveImageQuery] =
-    api.endpoints.getGoogleDriveImage.useLazyQuery();
-  const queue = useDownloadContext();
+  const doFileDownload = useDoFileDownload();
+  const { clientSearchService } = useClientSearchContext();
 
-  return (cardDocument) => {
-    const me = Symbol();
-    return queue
-      .wait(me, -1)
-      .then(async () => {
-        const response = await triggerFn(cardDocument.identifier);
-        const data = response.data;
-        if (data != null) {
-          saveAs(
-            base64StringToBlob(data),
-            `${cardDocument.name} (${cardDocument.identifier}).${cardDocument.extension}`
-          );
-        }
-      })
-      .catch((e) => {
-        dispatch(
-          setNotification([
-            `download-${cardDocument.identifier}-failed`,
-            {
-              name: `Failed to download ${cardDocument.name} (${cardDocument.identifier})`,
-              message: e.toString(),
-              level: "error",
-            },
-          ])
+  async function doImageDownload(cardDocument: CardDocument): Promise<boolean> {
+    try {
+      const imageURL = getWorkerImageURL(cardDocument, "full", 1500);
+      if (!imageURL) {
+        return Promise.reject(
+          `Failed to formulate download URL for ${cardDocument.name} (${cardDocument.identifier})`
         );
-      })
-      .finally(() => queue.end(me));
-  };
+      }
+      try {
+        await downloadFile(
+          undefined,
+          new URL(imageURL),
+          `${cardDocument.name} (${cardDocument.identifier}).${cardDocument.extension}`,
+          clientSearchService
+        );
+      } catch (err) {
+        return Promise.reject(
+          `Failed to download ${cardDocument.name} (${cardDocument.identifier})`
+        );
+      }
+      return true;
+    } catch (e) {
+      return Promise.reject(
+        `Failed to download ${cardDocument.name} (${cardDocument.identifier})`
+      );
+    }
+  }
+
+  return (cardDocument) =>
+    doFileDownload("image", cardDocument.name, () =>
+      doImageDownload(cardDocument)
+    );
 }

@@ -49,4 +49,7 @@
 
 // Bootswatch
 @import "~bootswatch/dist/pulse/bootswatch";
+.offcanvas {
+  background-color: $secondary;
+}
 @import "~react-bootstrap-toggle/dist/bootstrap2-toggle.css";

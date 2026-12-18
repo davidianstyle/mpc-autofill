@@ -1,4 +1,5 @@
 import datetime as dt
+import uuid
 from typing import Type
 
 import pytest
@@ -9,10 +10,12 @@ from testcontainers.postgres import PostgresContainer
 from django.conf import settings as conf_settings
 from django.core.management import call_command
 
-from cardpicker.integrations.base import GameIntegration
+from cardpicker.integrations.game.base import GameIntegration
 from cardpicker.models import Card, CardTypes, DFCPair, Source, Tag
 from cardpicker.tests.constants import Cards, DummyIntegration, Sources
 from cardpicker.tests.factories import (
+    CanonicalCardFactory,
+    CanonicalExpansionFactory,
     CardFactory,
     DFCPairFactory,
     SourceFactory,
@@ -56,6 +59,7 @@ def django_settings(db, settings):
     settings.DEBUG = True
     settings.DEFAULT_CARDBACK_FOLDER_PATH = "MPC Autofill Sample 1 / Cardbacks"
     settings.DEFAULT_CARDBACK_IMAGE_NAME = Cards.SIMPLE_CUBE.value.name
+    settings.TIME_ZONE = "UTC"
 
 
 @pytest.fixture()
@@ -121,7 +125,24 @@ def all_sources(example_drive_1, example_drive_2):
 
 
 @pytest.fixture()
-def brainstorm(example_drive_1) -> Card:
+def ice_expansion(db):
+    return CanonicalExpansionFactory(
+        identifier=uuid.UUID("a4a0db50-8826-4e73-833c-3fd934375f96"), code="ice", name="Ice Age"
+    )
+
+
+@pytest.fixture()
+def brainstorm_canonical_card(ice_expansion):
+    return CanonicalCardFactory(
+        identifier=uuid.UUID("8d42d7aa-7f53-4cfc-842a-086aab2448d1"),
+        canonical_id=uuid.UUID("36cd2364-d113-47d1-b2c4-b088d9eb88dd"),
+        expansion=ice_expansion,
+        collector_number="61",
+    )
+
+
+@pytest.fixture()
+def brainstorm(example_drive_1, brainstorm_canonical_card) -> Card:
     return CardFactory(
         pk=0,
         card_type=CardTypes.CARD,
@@ -131,7 +152,8 @@ def brainstorm(example_drive_1) -> Card:
         source=example_drive_1,
         priority=2,
         size=Cards.BRAINSTORM.value.size,
-        date=dt.datetime(2023, 1, 1),
+        date_created=dt.datetime(2023, 1, 1),
+        canonical_card=brainstorm_canonical_card,
     )
 
 
@@ -146,7 +168,7 @@ def island(example_drive_1) -> Card:
         source=example_drive_1,
         priority=7,
         size=Cards.ISLAND.value.size,
-        date=dt.datetime(2023, 1, 1),
+        date_created=dt.datetime(2023, 1, 1),
     )
 
 
@@ -161,7 +183,7 @@ def island_classical(example_drive_1) -> Card:
         source=example_drive_1,
         priority=6,
         size=Cards.ISLAND_CLASSICAL.value.size,
-        date=dt.datetime(2023, 1, 1),
+        date_created=dt.datetime(2023, 1, 1),
         language="FR",
     )
 
@@ -177,7 +199,7 @@ def mountain(example_drive_1) -> Card:
         source=example_drive_1,
         priority=7,
         size=Cards.MOUNTAIN.value.size,
-        date=dt.datetime(2023, 1, 1),
+        date_created=dt.datetime(2023, 1, 1),
     )
 
 
@@ -192,7 +214,7 @@ def simple_cube(example_drive_1, tag_in_data, another_tag_in_data) -> Card:
         source=example_drive_1,
         priority=17,
         size=Cards.SIMPLE_CUBE.value.size,
-        date=dt.datetime(2023, 1, 1),
+        date_created=dt.datetime(2023, 1, 1),
         tags=[tag_in_data.name, another_tag_in_data.name],
         language="DE",
     )
@@ -209,7 +231,7 @@ def simple_lotus(example_drive_2, tag_in_data) -> Card:
         source=example_drive_2,
         priority=7,
         size=Cards.SIMPLE_LOTUS.value.size,
-        date=dt.datetime(2023, 1, 1),
+        date_created=dt.datetime(2023, 1, 1),
         tags=[tag_in_data.name],
         language="EN",
     )
@@ -226,7 +248,7 @@ def huntmaster_of_the_fells(example_drive_1) -> Card:
         source=example_drive_1,
         priority=2,
         size=Cards.HUNTMASTER_OF_THE_FELLS.value.size,
-        date=dt.datetime(2023, 1, 1),
+        date_created=dt.datetime(2023, 1, 1),
     )
 
 
@@ -241,7 +263,7 @@ def ravager_of_the_fells(example_drive_1) -> Card:
         source=example_drive_1,
         priority=2,
         size=Cards.RAVAGER_OF_THE_FELLS.value.size,
-        date=dt.datetime(2023, 1, 1),
+        date_created=dt.datetime(2023, 1, 1),
     )
 
 
@@ -256,7 +278,7 @@ def past_in_flames_1(example_drive_1, tag_in_data) -> Card:
         source=example_drive_1,
         priority=2,
         size=Cards.PAST_IN_FLAMES_1.value.size,
-        date=dt.datetime(2023, 1, 1),
+        date_created=dt.datetime(2023, 1, 1),
         tags=[tag_in_data.name],
         language="EN",
     )
@@ -273,7 +295,7 @@ def past_in_flames_2(example_drive_2, tag_in_data, another_tag_in_data) -> Card:
         source=example_drive_2,
         priority=2,
         size=Cards.PAST_IN_FLAMES_2.value.size,
-        date=dt.datetime(2023, 1, 1),
+        date_created=dt.datetime(2023, 1, 1),
         tags=[tag_in_data.name, another_tag_in_data.name],
         language="DE",
     )
@@ -290,7 +312,7 @@ def delver_of_secrets(example_drive_1) -> Card:
         source=example_drive_1,
         priority=2,
         size=Cards.DELVER_OF_SECRETS.value.size,
-        date=dt.datetime(2023, 1, 1),
+        date_created=dt.datetime(2023, 1, 1),
     )
 
 
@@ -305,7 +327,7 @@ def insectile_aberration(example_drive_1) -> Card:
         source=example_drive_1,
         priority=2,
         size=Cards.INSECTILE_ABERRATION.value.size,
-        date=dt.datetime(2023, 1, 1),
+        date_created=dt.datetime(2023, 1, 1),
     )
 
 
@@ -320,7 +342,7 @@ def goblin(example_drive_1) -> Card:
         source=example_drive_1,
         priority=2,
         size=Cards.GOBLIN.value.size,
-        date=dt.datetime(2023, 1, 1),
+        date_created=dt.datetime(2023, 1, 1),
     )
 
 

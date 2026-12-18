@@ -2,25 +2,25 @@ import Head from "next/head";
 import React from "react";
 
 import { ProjectName } from "@/common/constants";
-import { NoBackendDefault } from "@/components/noBackendDefault";
+import { NoBackendDefault } from "@/components/NoBackendDefault";
+import { NewCards } from "@/features/new/New";
+import Footer from "@/features/ui/Footer";
+import { ProjectContainer } from "@/features/ui/Layout";
 import {
-  useBackendConfigured,
   useProjectName,
-} from "@/features/backend/backendSlice";
-import { NewCards } from "@/features/new/new";
-import Footer from "@/features/ui/footer";
-import { ProjectContainer } from "@/features/ui/layout";
+  useRemoteBackendConfigured,
+} from "@/store/slices/backendSlice";
 
 function NewOrDefault() {
-  const backendConfigured = useBackendConfigured();
-  return backendConfigured ? (
+  const remoteBackendConfigured = useRemoteBackendConfigured();
+  return remoteBackendConfigured ? (
     <>
       <h1>What&apos;s New?</h1>
       <NewCards />
       <Footer />
     </>
   ) : (
-    <NoBackendDefault />
+    <NoBackendDefault requirement="remote" />
   );
 }
 

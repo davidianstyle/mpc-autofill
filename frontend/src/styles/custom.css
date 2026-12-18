@@ -29,33 +29,17 @@
 }
 
 .mpccard-highlight {
-  z-index: 11;
+  z-index: 1;
   box-shadow: 0px 0px 3px 3px rgba(255, 255, 255, 0.6);
 }
 
 .mpccard-hover {
-  box-shadow: 0 0rem 0rem rgba(0, 0, 0, 0.9);
   transition: all 0.2s ease-in-out;
 }
 
-.mpccard-hover::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  border-radius: 5px;
-  box-shadow: 0px 0px 10px 5px rgba(255, 255, 255, 0.3);
-  transition: opacity 0.2s ease-in-out;
-}
-
 .mpccard-hover:hover {
-  z-index: 10;
-}
-
-.mpccard-hover:hover::after {
-  opacity: 1;
+  z-index: 1;
+  box-shadow: 0 0 10px 5px rgba(255, 255, 255, 0.3);
 }
 
 .mpccard-source {
@@ -125,6 +109,14 @@
   font-size: 1.3em;
 }
 
+.card-context-menu {
+  position: absolute;
+  top: 10px;
+  right: 5px;
+  color: white;
+  font-size: 1.3em;
+}
+
 .mpccard-spacing {
   padding-top: 10px;
 }
@@ -153,7 +145,12 @@
 }
 
 .ratio-7x5 > img {
-  transform: scale(1.088, 1.065);
+  /* Printed card height: 63mm by 88mm */
+  /* Bleed edge: 36px (each side) @ 300dpi -> 0.12 inches, converted to mm */
+  transform: scale(
+    calc((63 + 2 * 0.12 * 25.4) / 63),
+    calc((88 + 2 * 0.12 * 25.4) / 88)
+  );
 }
 
 .toggle-handle {
@@ -176,4 +173,18 @@
 
 .rotate-neg90 {
   transform: rotate(0deg);
+}
+
+.nav-pills .nav-link:not(.active):not(.disabled):hover {
+  background-color: rgba(var(--bs-primary-rgb), 0.2);
+}
+
+/* Ensure the Google Drive Picker dialog renders above Bootstrap's offcanvas (z-index: 1045) */
+.picker-dialog-bg,
+.picker-dialog {
+  z-index: 2000 !important;
+}
+
+.nav-pills {
+  background-color: #4e5d6c;
 }

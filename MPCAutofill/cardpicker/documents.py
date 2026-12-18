@@ -2,6 +2,8 @@ from django_elasticsearch_dsl import Document, fields
 from django_elasticsearch_dsl.registries import registry
 from elasticsearch_dsl import analyzer
 
+from django.db.models import QuerySet
+
 from cardpicker.models import Card
 
 # custom elasticsearch analysers are configured here to add the `asciifolding` filter, which handles accents:
@@ -13,12 +15,17 @@ fuzzy_analyser = analyzer("fuzzy_analyser", tokenizer="standard", filter=["apost
 
 @registry.register_document
 class CardSearch(Document):
-    source = fields.TextField(attr="get_source_key", analyzer="keyword")
-    searchq = fields.TextField(analyzer=fuzzy_analyser)
-    searchq_keyword = fields.TextField(analyzer=precise_analyser)
+    source_pk = fields.TextField(attr="get_source_pk", analyzer="keyword")
+    searchq_fuzzy = fields.TextField(attr="searchq", analyzer=fuzzy_analyser)
+    searchq_precise = fields.TextField(attr="searchq", analyzer=precise_analyser)
+    searchq_keyword = fields.KeywordField(attr="searchq")
     card_type = fields.KeywordField()
+    date_created = fields.DateField()
+    date_modified = fields.DateField()
     language = fields.TextField(analyzer=precise_analyser)  # case insensitivity is one less thing which can go wrong
     tags = fields.KeywordField()  # all elasticsearch fields support arrays by default
+    expansion_code = fields.KeywordField(attr="get_expansion_code")
+    collector_number = fields.KeywordField(attr="get_collector_number")
 
     class Index:
         # name of the elasticsearch index
@@ -28,4 +35,8 @@ class CardSearch(Document):
 
     class Django:
         model = Card
-        fields = ["identifier", "priority", "dpi", "date", "size"]
+        fields = ["identifier", "priority", "dpi", "size"]
+
+    def get_queryset(self) -> QuerySet[Card]:
+        # https://django-elasticsearch-dsl.readthedocs.io/en/latest/fields.html#handle-relationship-with-nestedfield-objectfield
+        return super().get_queryset().select_related("canonical_card", "canonical_card__expansion")
